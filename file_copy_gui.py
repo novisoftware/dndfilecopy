@@ -68,7 +68,7 @@ class FileCopyGUI:
         self.root.after(100, self._restore_previous_state)
     
     def load_config(self):
-        """設定ファイルから保存先フォルダを読み込む"""
+        """設定ファイルから宛先フォルダを読み込む"""
         try:
             if os.path.exists(self.CONFIG_FILE):
                 with open(self.CONFIG_FILE, 'r', encoding='utf-8') as f:
@@ -88,7 +88,7 @@ class FileCopyGUI:
             messagebox.showerror("エラー", f"設定ファイルの読み込みに失敗: {e}")
     
     def save_config(self):
-        """設定ファイルに保存先フォルダを保存"""
+        """設定ファイルに宛先フォルダを保存"""
         try:
             with open(self.CONFIG_FILE, 'w', encoding='utf-8') as f:
                 config = {
@@ -98,66 +98,12 @@ class FileCopyGUI:
                     'move_mode': self.move_mode,
                     'is_minimized': self.minimized
                 }
-                json.dump(config, f, ensure_ascii=False)
+                json.dump(config, f, ensure_ascii=False, indent=4)
         except Exception as e:
             messagebox.showerror("エラー", f"設定ファイルの保存に失敗: {e}")
     
     def setup_ui(self):
         """UIを構築"""
-        # タイトル
-        title_label = tk.Label(
-            self.root, 
-            text="ファイルコピーツール", 
-            font=("Arial", 16, "bold")
-        )
-        title_label.pack(pady=10)
-        
-        # 説明（ダブルクリックで最小化）
-        self.info_label = tk.Label(
-            self.root,
-            text="1. 下のエリアにフォルダをドラッグ&ドロップして保存先を設定\n"
-                 "2. 操作モードを「コピー」または「移動」から選択\n"
-                 "3. 次のエリアにファイルをドラッグ&ドロップして処理\n"
-                 "4. 連番ファイル名で保存されます",
-            justify=tk.LEFT,
-            wraplength=550,
-            cursor="hand2"
-        )
-        self.info_label.pack(pady=10, padx=10, fill=tk.X)
-        self.info_label.bind('<Double-Button-1>', lambda e: self.toggle_minimize())
-        
-        # 保存先フォルダ設定エリア
-        folder_frame = tk.LabelFrame(self.root, text="保存先フォルダ", padx=10, pady=10)
-        folder_frame.pack(fill=tk.BOTH, expand=False, padx=10, pady=10)
-        
-        self.folder_label = tk.Label(
-            folder_frame,
-            text=self.dest_folder or "フォルダをドラッグ&ドロップ",
-            bg="lightblue" if HAS_DND else "lightgray",
-            fg="black",
-            font=("Arial", 10),
-            wraplength=550,
-            justify=tk.LEFT,
-            height=3
-        )
-        self.folder_label.pack(fill=tk.BOTH, expand=True)
-        
-        if HAS_DND:
-            self.folder_label.drop_target_register(DND_FILES)
-            self.folder_label.dnd_bind('<<Drop>>', self.on_folder_drop)
-        
-        # フォルダ選択ボタン
-        button_frame = tk.Frame(folder_frame)
-        button_frame.pack(fill=tk.X, pady=(10, 0))
-        
-        browse_btn = tk.Button(button_frame, text="フォルダを選択", command=self.browse_folder)
-        browse_btn.pack(side=tk.LEFT, padx=5)
-        
-        clear_btn = tk.Button(button_frame, text="クリア", command=self.clear_folder)
-        clear_btn.pack(side=tk.LEFT, padx=5)
-        
-        rename_btn = tk.Button(button_frame, text="連番の振り直し", command=self.rename_image_files_by_date)
-        rename_btn.pack(side=tk.LEFT, padx=5)
         
         # 操作モード選択
         mode_frame = tk.Frame(self.root)
@@ -184,6 +130,23 @@ class FileCopyGUI:
             command=self.on_mode_change
         )
         move_radio.pack(side=tk.LEFT, padx=5)
+
+        # 宛先フォルダ設定エリア
+        folder_frame = tk.LabelFrame(self.root, text="宛先フォルダ", padx=10, pady=10)
+        folder_frame.pack(fill=tk.BOTH, expand=False, padx=10, pady=10)
+
+        # フォルダ選択ボタン
+        button_frame = tk.Frame(folder_frame)
+        button_frame.pack(fill=tk.X, pady=(10, 0))
+        
+        browse_btn = tk.Button(button_frame, text="宛先フォルダを選択", command=self.browse_folder)
+        browse_btn.pack(side=tk.LEFT, padx=5)
+        
+        clear_btn = tk.Button(button_frame, text="選択をクリア", command=self.clear_folder)
+        clear_btn.pack(side=tk.LEFT, padx=5)
+        
+        rename_btn = tk.Button(button_frame, text="連番の振り直し", command=self.rename_image_files_by_date)
+        rename_btn.pack(side=tk.LEFT, padx=5)
         
         # ファイルコピーエリア（優先度高、正方形）
         self.copy_frame = tk.LabelFrame(self.root, text="ファイル処理エリア", padx=10, pady=10)
@@ -342,27 +305,9 @@ class FileCopyGUI:
             folder_name = os.path.basename(self.dest_folder)
             label_text = f"{folder_name}\n{mode_text}"
         else:
-            label_text = "ここにドロップ"
+            label_text = "宛先フォルダ未設定"
         self.copy_label.config(text=label_text)
-    
-    def on_folder_drop(self, event):
-        """フォルダドロップイベント"""
-        files = self.parse_drop_files(event.data)
-        if files:
-            folder = files[0]
-            if os.path.isdir(folder):
-                self.dest_folder = folder
-                self.save_config()
-                self.update_folder_display()
-                self.update_copy_label()
-                self.log(f"保存先を設定: {folder}")
-                self.status_label.config(text=f"保存先: {folder}")
-                # 画像表示をクリア
-                self.image_label.config(image='')
-                self.current_photo_image = None
-            else:
-                messagebox.showwarning("警告", "フォルダを選択してください")
-    
+
     def on_file_drop(self, event):
         """ファイルドロップイベント"""
         files = self.parse_drop_files(event.data)
@@ -384,7 +329,6 @@ class FileCopyGUI:
             folder = folders[0]
             self.dest_folder = folder
             self.save_config()
-            self.update_folder_display()
             self.update_copy_label()
             self.log(f"保存先を設定: {folder}")
             self.status_label.config(text=f"保存先: {folder}")
@@ -395,7 +339,7 @@ class FileCopyGUI:
         # ファイルがある場合は処理
         if file_list:
             if not self.dest_folder:
-                messagebox.showerror("エラー", "先に保存先フォルダを設定してください")
+                messagebox.showerror("エラー", "先に宛先フォルダを設定してください")
                 return
             self.handle_files(file_list)
     
@@ -438,11 +382,10 @@ class FileCopyGUI:
         """ファイルダイアログでフォルダを選択"""
         # 現在設定されているフォルダを起点にする
         initial_dir = self.dest_folder if self.dest_folder and os.path.isdir(self.dest_folder) else None
-        folder = filedialog.askdirectory(title="保存先フォルダを選択", initialdir=initial_dir)
+        folder = filedialog.askdirectory(title="宛先フォルダを選択", initialdir=initial_dir)
         if folder:
             self.dest_folder = folder
             self.save_config()
-            self.update_folder_display()
             self.update_copy_label()
             self.log(f"保存先を設定: {folder}")
             self.status_label.config(text=f"保存先: {folder}")
@@ -451,23 +394,15 @@ class FileCopyGUI:
             self.current_photo_image = None
     
     def clear_folder(self):
-        """保存先フォルダをクリア"""
+        """宛先フォルダをクリア"""
         self.dest_folder = None
         self.save_config()
-        self.update_folder_display()
         self.update_copy_label()
         self.log("保存先をクリア")
         self.status_label.config(text="保存先が設定されていません")
         # 画像表示をクリア
         self.current_photo_image = None
         self.image_label.config(image='')
-    
-    def update_folder_display(self):
-        """保存先フォルダ表示を更新"""
-        if self.dest_folder:
-            self.folder_label.config(text=self.dest_folder, fg="darkgreen")
-        else:
-            self.folder_label.config(text="ここにドロップ", fg="gray")
     
     def handle_files(self, files):
         """ファイルをコピーまたは移動"""
@@ -578,7 +513,7 @@ class FileCopyGUI:
     def rename_image_files_by_date(self):
         """対象フォルダの画像ファイルを日付順に連番でリネーム"""
         if not self.dest_folder:
-            messagebox.showerror("エラー", "先に保存先フォルダを設定してください")
+            messagebox.showerror("エラー", "先に宛先フォルダを設定してください")
             return
         
         # 確認ダイアログを表示

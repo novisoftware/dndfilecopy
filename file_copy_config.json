@@ -1,6 +1,6 @@
 {
     "dest_folder": null,
-    "normal_geometry": "400x800+100+100",
+    "normal_geometry": "400x800+100+50",
     "minimized_geometry": "200x400",
     "move_mode": false,
     "is_minimized": false
